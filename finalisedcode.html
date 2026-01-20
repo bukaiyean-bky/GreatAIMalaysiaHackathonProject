@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ravilo Kitchen Dashboard</title>
+<style>
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: linear-gradient(135deg, #bddaf4 0%, #d8d3f9 100%);
+    color: #0b1320;
+    margin: 0;
+    min-height: 100vh;
+  }
+  header {
+    background: #fff;
+    padding: 1rem 2rem;
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    border-bottom: 1px solid #ddd;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+  }
+  header .logo {
+    background: linear-gradient(135deg, #df9aff 0%, #5863f3 100%);
+    color: #fff;
+    font-weight: 700;
+    font-size: 1.2rem;
+    width: 40px;
+    height: 40px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 8px;
+  }
+  header h1 { 
+    font-size: 1.4rem; 
+    margin: 0; 
+  }
+  .container {
+    max-width: 1300px;
+    margin: 1.5rem auto;
+    padding: 0 1rem;
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 1rem;
+    position: relative;
+  }
+  .card, .kpi { 
+    background: #fff; 
+    padding: 1rem; 
+    border-radius: 12px; 
+    box-shadow: 0 2px 6px rgba(0,0,0,.15); 
+    margin-bottom: 1rem; 
+    color: #333; 
+  }
+  table { 
+    width: 100%; 
+    border-collapse: collapse; 
+    font-size: .9rem; 
+  }
+  th { 
+    text-align: left; 
+    padding: 8px; 
+    background: #f4f6fa; 
+  }
+  td { 
+    padding: 8px; 
+    border-bottom: 1px solid #eee;
+  }
+  .priority-high { 
+    background-color: #fae3e3; 
+  }
+  .status-select { 
+    padding: 2px 4px; 
+    border-radius: 4px; 
+    border: 1px solid #ccc; 
+    font-size: .85rem; 
+    cursor: pointer; 
+  }
+  .status-Pending { background-color: #ffcccc; }
+  .status-InPrep { background-color: #ffd699; }
+  .status-Ready { background-color: #ccffcc; }
+  .status-Delivered { background-color: #ddd; }
+  .kpi-grid { 
+    display: grid; 
+    grid-template-columns: repeat(3,1fr); 
+    gap: 1rem; 
+    text-align: center; 
+  }
+  .kpi .value { 
+    font-size: 1.6rem; 
+    font-weight: 700; 
+    color: #182597; 
+  }
+  .btn { 
+    background: #184eac; 
+    border: none; 
+    color: #fff; 
+    padding: .5rem .9rem; 
+    border-radius: 6px; 
+    cursor: pointer; 
+    font-weight: 600; 
+    margin-right: .5rem; 
+    margin-bottom: .5rem; 
+  }
+  #logs { font-size: .85rem; color: #555; margin-top: .5rem; }
+
+  .chat-toggle {
+    position: fixed; bottom: 20px; right: 20px;
+    background: linear-gradient(135deg, #1f27be 0%, #6329c7 100%);
+    color: #fff; display: flex; align-items: center; gap: .5rem;
+    border-radius: 50px; padding: .6rem 1rem; cursor: pointer;
+    box-shadow: 0 3px 8px rgba(0,0,0,.2); transition: all .3s ease;
+    z-index: 999;
+  }
+  .chat-toggle:hover { background: #172088; }
+  .chat-toggle img { width: 28px; height: 28px; }
+
+  .chatbox {
+    position: fixed; bottom: 80px; right: 20px; width: 300px; height: 400px;
+    background: #fff; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,.25);
+    display: none; flex-direction: column; overflow: hidden; z-index: 1000;
+  }
+  .chatbox-header {
+    background: linear-gradient(135deg, #1f27be 0%, #6329c7 100%);
+    color: #fff; padding: .6rem 1rem; display: flex; justify-content: space-between; align-items: center; font-weight: 600;
+  }
+  .chatbox-header button { background: transparent; border: none; color: #fff; font-size: 1.2rem; cursor: pointer; }
+  .chatbox-messages { flex: 1; padding: .75rem; font-size: 1rem; overflow-y: auto; }
+  .chatbox-input { display: flex; border-top: 1px solid #eee; }
+  .chatbox-input input { flex: 1; border: none; padding: .6rem; font-size: .9rem; }
+  .chatbox-input button { background: #5863f3; color: #fff; border: none; padding: 0 .9rem; cursor: pointer; }
+
+  .today-date-card { display: flex; align-items: center; gap: 0.75rem; background: linear-gradient(135deg, #1f27be 0%, #6329c7 100%); color: #fff; padding: 0.75rem 1rem; border-radius: 12px; box-shadow: 0 3px 8px rgba(0,0,0,0.2); margin-bottom: 1rem; font-weight: 600; }
+  .date-icon { width: 32px; height: 32px; }
+  .today-label { font-size: 0.9rem; opacity: 0.85; }
+  .today-value { font-size: 1.1rem; font-weight: 700; }
+  .search-input { width: 95%; padding: .5rem; margin-bottom: .5rem; border-radius: 6px; border: 1px solid #ccc; font-size: .9rem; }
+
+  /* Alert Box Above KPI */
+  #alertBox {
+    background: #fff5f5;
+    border-left: 4px solid #e74c3c;
+    color: #c0392b;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    padding: 1rem;
+    border-radius: 12px;
+    margin-bottom: 1rem;
+  }
+  #alertBox h3 {
+    margin-top: 0;
+    margin-bottom: 0.5rem;
+  }
+  #alertContent div {
+    background: #fdecea;
+    padding: 0.5rem 0.75rem;
+    border-radius: 8px;
+    margin-bottom: 0.4rem;
+    display: flex;
+    justify-content: space-between;
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">R</div>
+  <h1>Ravilo Kitchen Dashboard</h1>
+</header>
+
+<div class="container">
+  <div>
+    <div class="card">
+      <div class="today-date-card">
+        <img src="https://static.vecteezy.com/system/resources/thumbnails/040/912/570/small_2x/calendar-event-day-free-png.png" alt="Calendar Icon" class="date-icon">
+        <div>
+          <div class="today-label">Today's Date</div>
+          <div id="todayDate" class="today-value"></div>
+        </div>
+      </div>
+
+      <input type="text" id="searchInput" class="search-input" placeholder="Search by Order ID or Food Item...">
+
+      <h3>Order Data</h3>
+      <button id="filterPriority" class="btn">Show Priority Orders</button>
+      <button id="backBtn" class="btn">Back</button>
+
+      <table id="dataTable">
+        <thead>
+          <tr>
+            <th>OrderID</th><th>Food</th><th>Qty</th><th>OrderTime</th><th>PrepTime</th><th>WaitTime</th><th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td colspan="7">Loading data...</td></tr>
+        </tbody>
+      </table>
+      <div id="logs">Ready.</div>
+    </div>
+  </div>
+
+  <div>
+    <!-- ALERT BOX ABOVE KPI -->
+    <div id="alertBox" style="display:none;">
+      <h3>⚠️ Delayed Orders</h3>
+      <div id="alertContent"></div>
+    </div>
+
+    <div class="card">
+      <h3>Quick KPIs</h3>
+      <div class="kpi-grid">
+        <div class="kpi"><div id="ordersToday" class="value">0</div><div>Orders today</div></div>
+        <div class="kpi"><div id="lowStock" class="value">0</div><div>Low-stock items</div></div>
+        <div class="kpi"><div id="avgWait" class="value">0m</div><div>Avg wait</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="chat-toggle" id="chatToggle">
+  <img src="https://cdn3d.iconscout.com/3d/premium/thumb/robot-3d-icon-png-download-7746765.png" alt="AI Logo">
+  <span>AI Assistance Chatbot</span>
+</div>
+
+<div class="chatbox" id="chatBox">
+  <div class="chatbox-header">
+    AI Assistance Chatbot
+    <button id="closeChat">&times;</button>
+  </div>
+  <div class="chatbox-messages" id="chatMsgs">
+    <strong>Assistant:</strong> Hi! How can I help you today?
+  </div>
+  <div class="chatbox-input">
+    <input type="text" placeholder="Type your message..." id="chatInput">
+    <button onclick="sendChat()">Send</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+<script>
+const csvUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTWO5o3GBBG7CDC1LTV3tFtGInvfnjhbT-qyo8N0ah5Wsf0PcmPWDBi3LSr2HZEvww5Yh8xc20h4ySs/pub?output=csv';
+
+const today = new Date('2025-08-01');
+document.getElementById('todayDate').textContent = today.toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric'});
+
+let todayOrders = [];
+let allOrders = [];
+let currentOrders = [];
+
+function sortByOrderTime(orders) {
+  return orders.sort((a, b) => {
+    return new Date(a['Order Time']) - new Date(b['Order Time']);
+  });
+}
+
+// Display dataset table
+function renderTable(orders, colorPriority=false){
+  currentOrders = orders;
+  const tbody = document.querySelector('#dataTable tbody');
+  tbody.innerHTML = '';
+
+  orders.forEach(r=>{
+    const tr=document.createElement('tr');
+    if(colorPriority && r.PriorityScore!==undefined && r.PriorityScore>=5) tr.className='priority-high';
+    tr.innerHTML=`
+      <td>${r['Order ID']||''}</td>
+      <td>${r['Food Item']||''}</td>
+      <td>${r['Quantity']||''}</td>
+      <td>${r['Order Time']||''}</td>
+      <td>${r['PrepTime']||''}</td>
+      <td>${r['WaitTime']||''}</td>
+      <td>
+        <select class="status-select status-${r.Status.replace(' ','')}" onchange="updateStatus('${r['Order ID']}', this.value)">
+          <option value="Pending"${r.Status==='Pending'?' selected':''}>Pending</option>
+          <option value="In Prep"${r.Status==='In Prep'?' selected':''}>In Prep</option>
+          <option value="Ready"${r.Status==='Ready'?' selected':''}>Ready</option>
+          <option value="Delivered"${r.Status==='Delivered'?' selected':''}>Delivered</option>
+        </select>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  document.getElementById('ordersToday').textContent = orders.length;
+  const avgWait = orders.reduce((acc,r)=>acc+parseFloat(r.WaitTime||0),0)/Math.max(orders.length,1);
+  document.getElementById('avgWait').textContent = avgWait.toFixed(1)+'m';
+
+  updateNotifications();
+}
+
+// Since dataset not include preptime and waittime, can generate random number for them
+function randomInt(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+function generatePrepAndWaitTimes(orders) {
+  orders.forEach(order => {
+    let prep;
+
+    if (order.Category === "Starter") prep = randomInt(5, 10);
+    else if (order.Category === "Main") prep = randomInt(10, 20);
+    else if (order.Category === "Dessert") prep = randomInt(3, 8);
+    else prep = randomInt(5, 10);
+
+    order.PrepTime = prep;
+    order.WaitTime = prep + randomInt(2, 10);
+  });
+}
+
+// Loading dataset
+async function loadCsv(){
+  const logs = document.getElementById('logs');
+  logs.textContent = 'Fetching CSV…';
+  try{
+    const resp = await fetch(csvUrl);
+    const csvText = await resp.text();
+    const parsed = Papa.parse(csvText,{header:true});
+    allOrders = parsed.data.filter(r=>r['Order ID']);
+    generatePrepAndWaitTimes(allOrders);
+    todayOrders = sortByOrderTime(
+      allOrders.filter(r =>
+        new Date(r['Order Time']).toDateString() === today.toDateString()
+      )
+    );
+
+    todayOrders.forEach(r=>{
+      r.PriorityScore = parseFloat(r['WaitTime']||0)-parseFloat(r['PrepTime']||0);
+      r.Status = r.Status || 'Pending';
+    });
+    renderTable(todayOrders,false);
+    logs.textContent = 'Loaded '+todayOrders.length+' rows for today.';
+  } catch(err){
+    logs.textContent = 'Error: '+err.message;
+    console.error(err);
+  }
+}
+loadCsv();
+
+function updateNotifications() {
+  const alerts = currentOrders.filter(r => parseFloat(r.WaitTime||0) > 10 && r.Status !== 'Delivered');
+  const alertBox = document.getElementById('alertBox');
+  const alertContent = document.getElementById('alertContent');
+
+  if(alerts.length > 0){
+    alertContent.innerHTML = alerts.map(r => 
+      `<div><span>Order ${r['Order ID']}</span><span>Wait: ${r.WaitTime} min</span></div>`
+    ).join('');
+    alertBox.style.display = 'block';
+  } else {
+    alertBox.style.display = 'none';
+    alertContent.innerHTML = '';
+  }
+}
+
+document.getElementById('filterPriority').addEventListener('click',()=>{ 
+  const sortedOrders = [...currentOrders].sort((a,b)=>{
+    const getLevel=r=>r.PriorityScore>=5?3:r.PriorityScore>=2?2:1;
+    return getLevel(b)-getLevel(a);
+  });
+  renderTable(sortedOrders,true);
+});
+
+document.getElementById('backBtn').addEventListener('click',()=>{
+  currentOrders = todayOrders;
+  renderTable(todayOrders,false);
+  document.getElementById('searchInput').value = '';
+});
+
+document.getElementById('searchInput').addEventListener('input',(e)=>{
+  const val = e.target.value.toLowerCase();
+  const filtered = currentOrders.filter(r=>r['Order ID'].toLowerCase().includes(val) || r['Food Item'].toLowerCase().includes(val));
+  renderTable(filtered,false);
+});
+
+function updateStatus(orderId, newStatus){
+  [allOrders, todayOrders].forEach(dataset => {
+    const order = dataset.find(r => r['Order ID'] === orderId);
+    if(order) order.Status = newStatus;
+  });
+  renderTable(currentOrders, false);
+}
+
+const toggleBtn=document.getElementById('chatToggle');
+const chatBox=document.getElementById('chatBox');
+const closeBtn=document.getElementById('closeChat');
+toggleBtn.addEventListener('click',()=>{ chatBox.style.display='flex'; toggleBtn.style.display='none'; });
+closeBtn.addEventListener('click',()=>{ chatBox.style.display='none'; toggleBtn.style.display='flex'; });
+
+// CHATBOT
+function getResponse(msg){
+  msg = msg.toLowerCase();
+
+  if(msg.includes("hi") || msg.includes("hello")) 
+    return "Hi! How can I assist you with orders today?";
+
+  if(msg.includes("orders today") || msg.includes("today's orders")) {
+    return `There are currently ${todayOrders.length} orders for today.`;
+  }
+
+  if(msg.includes("pending orders")) {
+    const pending = todayOrders.filter(o => o.Status === "Pending").length;
+    return `There are ${pending} pending orders currently.`;
+  }
+
+  if(msg.includes("status")) {
+    const match = msg.match(/\b\d+\b/);
+    if(match){
+      const orderId = match[0];
+      const order = todayOrders.find(o => o["Order ID"] === orderId);
+      if(order) return `Order ${orderId} status is: ${order.Status}.`;
+      return `Order ${orderId} not found in today's orders.`;
+    } else {
+      return "Please provide an Order ID to check its status.";
+    }
+  }
+
+  if(msg.includes("average wait") || msg.includes("avg wait")) {
+    const avgWait = todayOrders.reduce((acc,r)=>acc+parseFloat(r.WaitTime||0),0)/Math.max(todayOrders.length,1);
+    return `The average wait time today is ${avgWait.toFixed(1)} minutes.`;
+  }
+
+  if(msg.includes("low stock")) {
+    const lowStockCount = parseInt(document.getElementById("lowStock").textContent) || 0;
+    return `There are ${lowStockCount} low-stock items currently.`;
+  }
+
+  return "Sorry, I didn't understand that. Try asking about 'orders today', 'pending orders', 'status <OrderID>', 'average wait', or 'low stock'.";
+}
+
+// 1. User can press "Enter" button directly from the keyboard to send their prompt
+document.getElementById('chatInput').addEventListener('keydown', function (event) {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    sendChat();
+  }
+});
+
+// 2. Or by send button on the display screen
+function sendChat(){
+  const input=document.getElementById('chatInput');
+  const msg=input.value.trim();
+  if(!msg) return;
+  const chatMsgs=document.getElementById('chatMsgs');
+  chatMsgs.innerHTML+=`<div><strong>You:</strong> ${msg}</div>`;
+  input.value='';
+  const reply=getResponse(msg);
+  setTimeout(()=>{ 
+    chatMsgs.innerHTML+=`<div><strong>Assistant:</strong> ${reply}</div>`;
+    chatMsgs.scrollTop=chatMsgs.scrollHeight;
+  },500);
+}
+</script>
+</body>
+</html>
